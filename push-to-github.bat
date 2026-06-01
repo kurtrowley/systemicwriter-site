@@ -1,9 +1,9 @@
 @echo off
-title Integrated Systemics — Push to GitHub
+title Systemic Writer — Push to GitHub
 cd /d "%~dp0"
 
 echo.
-echo  Integrated Systemics
+echo  Systemic Writer
 echo  ─────────────────────────────────────────
 echo  Pushing to GitHub Pages...
 echo.
@@ -26,7 +26,7 @@ if not exist ".git" (
 git remote get-url origin >nul 2>&1
 if %ERRORLEVEL% neq 0 (
   echo  Adding remote origin...
-  git remote add origin https://github.com/kurtrowley/integratedsystemics-site.git
+  git remote add origin https://github.com/kurtrowley/systemicwriter-site.git
 )
 
 :: Stage all files
@@ -54,7 +54,7 @@ git push -u origin main
 if %ERRORLEVEL% equ 0 (
   echo.
   echo  Done. Live at:
-  echo  https://kurtrowley.github.io/integratedsystemics-site/
+  echo  https://kurtrowley.github.io/systemicwriter-site/
   echo.
 ) else (
   echo.
