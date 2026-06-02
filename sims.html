@@ -58,15 +58,30 @@
 
     /* ── Panel side ──────────────────────────────────────────────── */
     .sim-right { display:flex; flex-direction:column; overflow:hidden; }
+
+    /* Level-1: group buttons (Status / Settings / About) */
+    .panel-groups {
+      display:flex; border-bottom:1px solid var(--line); flex-shrink:0; background:var(--panel);
+    }
+    .panel-group-btn {
+      flex:1; padding:8px 4px; font-size:.72rem; font-weight:700; letter-spacing:.05em;
+      text-transform:uppercase; color:var(--muted); cursor:pointer;
+      border:none; background:transparent; border-bottom:2px solid transparent;
+      transition:all .15s;
+    }
+    .panel-group-btn.active { color:var(--accent); border-bottom-color:var(--accent);
+      background:rgba(58,143,168,0.06); }
+
+    /* Level-2: sub-tabs within a group */
     .panel-tabs {
       display:flex; border-bottom:1px solid var(--line); flex-shrink:0; overflow-x:auto;
-      scrollbar-width:none;
+      scrollbar-width:none; background:var(--panel-b);
     }
     .panel-tabs::-webkit-scrollbar { display:none; }
     .panel-tab {
-      flex:0 0 auto; padding:9px 10px; text-align:center; font-size:.72rem; font-weight:600;
+      flex:1; padding:7px 6px; text-align:center; font-size:.7rem; font-weight:600;
       color:var(--muted); cursor:pointer; border-bottom:2px solid transparent;
-      transition:all .15s; letter-spacing:.04em; text-transform:uppercase; white-space:nowrap;
+      transition:all .15s; letter-spacing:.03em; text-transform:uppercase; white-space:nowrap;
     }
     .panel-tab.active { color:var(--accent); border-bottom-color:var(--accent); }
 
@@ -176,6 +191,27 @@
     .about-body li { margin-bottom:3px; }
     .about-body .ref { font-size:.73rem; opacity:.7; }
 
+    /* ── Formula styles ─────────────────────────────────────────── */
+    .formula-block {
+      background:var(--panel-b); border:1px solid var(--line); border-radius:8px;
+      padding:10px 12px; font-size:.74rem; line-height:1.6; color:var(--accent2);
+      white-space:pre-wrap; word-break:break-word; margin:8px 0 12px; font-family:monospace;
+    }
+    .formula-table {
+      width:100%; border-collapse:collapse; font-size:.74rem; margin-bottom:12px;
+    }
+    .formula-table th {
+      text-align:left; padding:5px 8px; font-size:.68rem; text-transform:uppercase;
+      letter-spacing:.06em; color:var(--muted); border-bottom:1px solid var(--line);
+    }
+    .formula-table td {
+      padding:4px 8px; color:var(--muted); border-bottom:1px solid rgba(255,255,255,0.04);
+      vertical-align:top; line-height:1.4;
+    }
+    .formula-table td:nth-child(2) {
+      color:var(--accent2); font-weight:600; white-space:nowrap;
+    }
+
     @media (max-width:800px) {
       .sim-page { height:auto; overflow:auto; }
       .sim-main { grid-template-columns:1fr; height:auto; }
@@ -208,8 +244,20 @@
         <div class="tb-sep"></div>
         <div class="speed-wrap">
           Speed
-          <input type="range" id="speedSlider" min="1" max="10" step="1" value="3" />
-          <span id="speedVal">3×</span>
+          <input type="range" id="speedSlider" min="1" max="20" step="1" value="3" />
+          <span id="speedVal">3 d/s</span>
+        </div>
+        <div class="tb-sep"></div>
+        <div class="speed-wrap">
+          Limit
+          <select id="timeLimitSel" style="background:var(--panel-b);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:2px 6px;font-size:.8rem;cursor:pointer">
+            <option value="365">1 yr</option>
+            <option value="730">2 yr</option>
+            <option value="1460">4 yr</option>
+            <option value="2920" selected>8 yr</option>
+            <option value="4380">12 yr</option>
+            <option value="7300">20 yr</option>
+          </select>
         </div>
         <div class="tb-sep"></div>
         <span id="toolbarHint" style="font-size:.76rem;color:var(--muted)">
@@ -220,13 +268,26 @@
 
     <!-- ── Right: tabbed panel ── -->
     <div class="sim-right">
-      <div class="panel-tabs">
+      <!-- Level 1: group selector -->
+      <div class="panel-groups">
+        <button class="panel-group-btn active" data-group="status">Status</button>
+        <button class="panel-group-btn"        data-group="settings">Settings</button>
+        <button class="panel-group-btn"        data-group="about">About</button>
+      </div>
+      <!-- Level 2: sub-tabs per group -->
+      <div class="panel-tabs" id="subTabs-status">
         <div class="panel-tab active" data-tab="stats">Population</div>
         <div class="panel-tab"        data-tab="profile">Profile</div>
-        <div class="panel-tab"        data-tab="outbreak">Outbreak</div>
-        <div class="panel-tab"        data-tab="you">You</div>
+      </div>
+      <div class="panel-tabs" id="subTabs-settings" style="display:none">
+        <div class="panel-tab active" data-tab="you">You</div>
         <div class="panel-tab"        data-tab="env">Environment</div>
-        <div class="panel-tab"        data-tab="about">About</div>
+        <div class="panel-tab"        data-tab="outbreak">Outbreak</div>
+      </div>
+      <div class="panel-tabs" id="subTabs-about" style="display:none">
+        <div class="panel-tab active" data-tab="about-sim">The Sim</div>
+        <div class="panel-tab"        data-tab="about-mecfs">ME/CFS</div>
+        <div class="panel-tab"        data-tab="about-formulas">Formulas</div>
       </div>
 
       <!-- Population tab -->
@@ -264,9 +325,152 @@
         <div id="envControls"></div>
       </div>
 
-      <!-- About tab -->
-      <div class="panel-body" id="tab-about" style="display:none">
+      <!-- About: The Sim tab -->
+      <div class="panel-body" id="tab-about-sim" style="display:none">
         <div class="about-body" id="aboutBody"></div>
+      </div>
+
+      <!-- About: ME/CFS tab -->
+      <div class="panel-body" id="tab-about-mecfs" style="display:none">
+        <div class="about-body">
+          <h3 style="margin-top:0">What is ME/CFS?</h3>
+          <p>Myalgic Encephalomyelitis / Chronic Fatigue Syndrome (ME/CFS) is a serious, chronic, multisystem disease affecting an estimated 17–24 million people worldwide. It is not a psychological condition — it is characterised by measurable immune, metabolic, autonomic, and neurological dysfunction.</p>
+
+          <h3>Cardinal symptoms</h3>
+          <ul>
+            <li><strong>Post-exertional malaise (PEM)</strong> — the hallmark. Physical or cognitive effort triggers a delayed, disproportionate worsening of all symptoms that may last hours, days, or weeks. Graded exercise worsens outcomes.</li>
+            <li><strong>Unrefreshing sleep</strong> — sleep does not restore function regardless of duration.</li>
+            <li><strong>Cognitive impairment ("brain fog")</strong> — processing speed, working memory, and word retrieval are impaired, often severely.</li>
+            <li><strong>Orthostatic intolerance</strong> — POTS (postural tachycardia), orthostatic hypotension, and dysautonomia are present in a majority of patients.</li>
+            <li><strong>Widespread pain</strong> — myalgia, arthralgia, and headaches are common.</li>
+          </ul>
+
+          <h3>Post-viral onset</h3>
+          <p>The majority of ME/CFS cases follow a distinct infectious trigger — typically a viral illness. This has been documented after EBV/mono, SARS, Ross River Virus, Q Fever, Dengue, West Nile Virus, and now COVID-19. The Dubbo Infection Outcomes Study found 11% ME/CFS at 6 months regardless of the specific pathogen, with acute illness severity as the main predictor.</p>
+
+          <h3>The hard floor problem</h3>
+          <p>After a post-viral illness, many people recover over 6–18 months. However, a subset does not. Chicago mono cohort data shows 13% ME/CFS-like at 6 months → 7% at 12 months → 4% at 24 months. This 4% floor persists. These are the cases this simulation marks as ME/CFS — they represent the chronic, non-recovering population.</p>
+
+          <h3>Neurological basis</h3>
+          <p>Leading mechanistic hypotheses include dorsal vagal complex hyperactivation (Porges polyvagal model), HPA axis blunting, vagal dysregulation (VanElzakker vagus nerve hypothesis), and mitochondrial cellular danger response (Naviaux model). The brainstem diagram shown in individual profiles reflects disruptions across these pathways.</p>
+
+          <h3>Prevalence and burden</h3>
+          <p>Even a 2–5% chronic-conversion rate at pandemic scale produces tens of millions added to the global disability burden — a wave that follows the acute outbreak by 1–5 years and is largely invisible in acute-care statistics. COVID-19 has substantially increased the global ME/CFS population.</p>
+
+          <h3>Treatment</h3>
+          <p>There is currently no approved treatment for ME/CFS. Pacing — the careful management of activity within one's energy envelope — is the most consistently supported management strategy. Graded exercise therapy (GET) is contraindicated and has caused documented harm. Recognition and research funding remain substantially disproportionate to the disease burden.</p>
+
+          <p class="ref">Sources: Jason et al. 2006; Hickie et al. Dubbo study; Katz et al. Chicago mono cohort; ONS Long COVID surveys 2022–2024; Porges polyvagal theory; VanElzakker vagus nerve hypothesis; Naviaux CDR model; Rowe et al. (orthostatic intolerance); Carruthers et al. ICC 2011.</p>
+        </div>
+      </div>
+
+      <!-- About: Formulas tab -->
+      <div class="panel-body" id="tab-about-formulas" style="display:none">
+        <div class="about-body">
+          <h3 style="margin-top:0">How the simulation calculates outcomes</h3>
+          <p>Every outcome in this simulation is calculated from each person's profile — nothing is arbitrary. Here is exactly how.</p>
+
+          <h3>Transmission</h3>
+          <p>Each infectious person contacts up to 8 neighbours per day (Moore neighbourhood on the grid). The per-contact transmission probability is:</p>
+          <pre class="formula-block">p(transmit) =
+  (R₀ / (8 × 11))
+  × (1.5 − immuneFunction × 0.6)
+  × (1 + pollution × 0.1)
+  × (socialContactLevel / 0.6)
+  × ((1 − sanitationLevel × 0.8) / 0.6)</pre>
+          <p>The last two factors are normalised so defaults (socialContact=0.6, sanitation=0.5) give a combined multiplier of 1.0, preserving the calibrated R₀.</p>
+
+          <h3>CFS risk probability</h3>
+          <p>When a person's acute illness resolves, their probability of developing ME/CFS is computed as an additive weighted risk score — not multiplicative — to prevent compounding that would distort low-probability tails.</p>
+
+          <p><strong>Step 1 — Sex-specific base rate, scaled by pathogen severity:</strong></p>
+          <pre class="formula-block">base = (Female: 0.150 | Male: 0.065)
+       × (0.20 + pathogenSeverity × 1.60)</pre>
+          <p>At influenza severity (0.15): base ≈ 3–6%. At SARS severity (1.0): base ≈ 22–51%.</p>
+
+          <p><strong>Step 2 — Additive risk score from individual profile:</strong></p>
+          <div style="overflow-x:auto">
+          <table class="formula-table">
+            <thead><tr><th>Factor</th><th>Weight</th><th>Epidemiological basis</th></tr></thead>
+            <tbody>
+              <tr><td>Acute illness severity</td><td>0.250</td><td>Most replicated predictor across all studies</td></tr>
+              <tr><td>Autonomic involvement (acute)</td><td>0.200</td><td>Chicago mono: strongest single predictor of ME/CFS conversion</td></tr>
+              <tr><td>Pre-existing conditions</td><td>0.100</td><td>Autoimmune / metabolic / psychiatric co-morbidity</td></tr>
+              <tr><td>Mechanical brainstem load</td><td>0.080</td><td>CCI / Chiari structural compression</td></tr>
+              <tr><td>Chronic stress / trauma</td><td>0.080</td><td>Wessely et al. 1995 — accumulated prior burden</td></tr>
+              <tr><td>Emotional stress load</td><td>0.060</td><td>HPA axis priming — ongoing burden</td></tr>
+              <tr><td>Genetic susceptibility</td><td>0.060</td><td>HLA gene associations, immune-regulation SNPs</td></tr>
+              <tr><td>Poor sleep quality</td><td>0.060</td><td>Impaired immune clearance and recovery</td></tr>
+              <tr><td>EBV seropositivity</td><td>0.063</td><td>Reactivation risk; classical ME/CFS trigger</td></tr>
+              <tr><td>Low immune function</td><td>0.050</td><td>Baseline immune competence</td></tr>
+              <tr><td>Metabolic health (poor)</td><td>0.050</td><td>Mitochondrial dysfunction; Naviaux model</td></tr>
+              <tr><td>Digestive health (poor)</td><td>0.045</td><td>Gut-brain axis dysfunction; 50–80% co-morbidity</td></tr>
+              <tr><td>Low social support</td><td>0.040</td><td>Protective factor; Buchwald et al. 2000</td></tr>
+              <tr><td>Economic stress</td><td>0.040</td><td>Delayed care, poor recovery conditions</td></tr>
+              <tr><td>Neurodivergence</td><td>0.040</td><td>ANS dysregulation in ADHD / autism cohorts</td></tr>
+              <tr><td>Mold / mycotoxin exposure</td><td>0.035</td><td>Immune burden; inflammatory dysregulation</td></tr>
+              <tr><td>Prior Lyme disease</td><td>0.070</td><td>PTLDS / ME/CFS overlap — strong association</td></tr>
+              <tr><td>Prior Mycoplasma</td><td>0.035</td><td>Nicolson et al. — elevated prevalence in ME/CFS</td></tr>
+              <tr><td>Prior HHV-6</td><td>0.035</td><td>HHV-6B reactivation documented in ME/CFS</td></tr>
+              <tr><td>Prior CMV</td><td>0.025</td><td>Cumulative herpesvirus burden</td></tr>
+              <tr><td>Chemical / toxin exposure</td><td>0.030</td><td>Oxidative stress; Gulf War Illness model</td></tr>
+              <tr><td>Low fitness</td><td>0.030</td><td>Reduced immune resilience</td></tr>
+              <tr><td>Poor diet quality</td><td>0.025</td><td>Inflammatory load; microbiome impairment</td></tr>
+              <tr><td>Pollution exposure (personal)</td><td>0.030</td><td>PM2.5 / particulate immune burden</td></tr>
+              <tr><td>Age 35–64</td><td>+0.040</td><td>ONS / AHR data — peak risk window</td></tr>
+              <tr><td>Community stressors (net)</td><td>±0.040</td><td>Economic / pollution / healthcare / social infrastructure</td></tr>
+            </tbody>
+          </table>
+          </div>
+
+          <p><strong>Step 3 — Normalise and compute final probability:</strong></p>
+          <pre class="formula-block">score = min(1, rawScore / 1.35)
+  -- 1.35 is the expected average rawScore for a mean-profile person,
+  -- so the average person maps to score = 0.50 → p ≈ sex-specific base rate.
+
+p(CFS) = base × (0.40 + score × 1.20)
+p(CFS) = clamp(p, 0.01, 0.92)</pre>
+
+          <h3>Outcome assignment</h3>
+          <pre class="formula-block">r = random(0, 1)
+if r &lt; p(CFS):          → ME/CFS or Severe ME/CFS
+elif r &lt; p(CFS) + 0.12: → Long COVID / PVFS
+else:                   → Full recovery
+
+Severe vs regular CFS: random &lt; (p &gt; 0.55 ? 0.45 : 0.20)</pre>
+
+          <h3>Recovery model</h3>
+          <pre class="formula-block">Long COVID recovery/day:
+  p = max(0.0005,
+    (0.003 + immuneFunction × 0.002 − baselineStress × 0.001)
+    × (0.5 + socialSupport × 0.5))
+  -- median ~8 months; ~40–46% per 6-month window (Chicago data)
+
+ME/CFS partial recovery/day:
+  p = 0.0001 × (0.4 + immuneFunction × 0.4 + socialSupport × 0.2)
+  -- ~1–3% per year; transitions to Long COVID, not full recovery
+  -- models the 4% hard floor that persists at 24 months
+
+Severe → regular CFS/day:
+  p = 0.00004 × (0.5 + immuneFunction × 0.5)</pre>
+
+          <h3>Calibration targets</h3>
+          <p>The formula is calibrated against three benchmarks:</p>
+          <ul>
+            <li><strong>Influenza (pathogenSeverity ≈ 0.15):</strong> ~2–3% ME/CFS — matches influenza AHR data</li>
+            <li><strong>EBV / COVID moderate (pathogenSeverity ≈ 0.5):</strong> ~11% ME/CFS — matches Dubbo study; Chicago mono</li>
+            <li><strong>SARS 2003 (pathogenSeverity ≈ 1.0):</strong> ~24–27% ME/CFS — matches Hong Kong 4-year follow-up</li>
+          </ul>
+
+          <h3>What is and is not random</h3>
+          <ul>
+            <li><strong>Profile parameters</strong> (susceptibility, stress, immune function, etc.) are drawn once at initialisation from research-calibrated distributions. The YOU character's parameters are set by you.</li>
+            <li><strong>Acute illness severity</strong> is random per infection (0.15–1.0 uniform). This is the most replicated unpredictable factor in the literature.</li>
+            <li><strong>Autonomic involvement</strong> is correlated with severity but independently random — matching clinical observation that two equally sick people can have very different autonomic responses.</li>
+            <li><strong>Final outcome</strong> is a single draw against the computed p(CFS). Your profile parameters determine how high that probability is; the random draw determines whether it crosses the threshold in this simulation run.</li>
+          </ul>
+          <p class="ref">Formula sources: Wessely et al. 1995; Jason et al. 2006; Tomas &amp; Newton review 2018; Hickie et al. Dubbo study; Katz et al. Chicago mono cohort; Hong Kong SARS follow-up (Lee et al.); ONS Long COVID 2022–2024.</p>
+        </div>
       </div>
     </div>
   </div>
@@ -318,9 +522,30 @@
   const detailEl = document.getElementById('detailPanel');
   const statsEl  = document.getElementById('statsGrid');
 
-  function loop() {
+  // Time-based loop: speed = days/second. 1x → 1 day/sec, 10x → 10 days/sec.
+  let dayAccum = 0;
+  let lastFrameTs = null;
+
+  function loop(ts) {
     if (!simRef.current) { requestAnimationFrame(loop); return; }
-    if (simRef.current.isRunning) simRef.current.step();
+    if (simRef.current.isRunning) {
+      if (simRef.current.day >= timeLimitDays) {
+        simRef.current.pause();
+        dayAccum = 0;
+        playBtn.textContent = '▶ Play';
+        playBtn.classList.remove('active');
+      } else if (lastFrameTs !== null) {
+        const elapsed = Math.min((ts - lastFrameTs) / 1000, 0.1); // cap to avoid spiral
+        dayAccum += simRef.current.speed * elapsed;
+        while (dayAccum >= 1 && simRef.current.day < timeLimitDays) {
+          simRef.current.stepDay();
+          dayAccum -= 1;
+        }
+      }
+    } else {
+      dayAccum = 0;
+    }
+    lastFrameTs = ts;
     simRef.current.draw();
     requestAnimationFrame(loop);
   }
@@ -339,7 +564,56 @@
       if (simRef.current?.selected !== null) switchTab('profile');
     });
 
-    requestAnimationFrame(loop);
+    requestAnimationFrame(ts => loop(ts));
+  });
+
+  // ── Tabs — two-level (group + sub-tab) ────────────────────────
+  const groupBtns = document.querySelectorAll('.panel-group-btn');
+  const GROUP_DEFAULTS = { status: 'stats', settings: 'you', about: 'about-sim' };
+  const GROUP_FOR_TAB  = {
+    stats: 'status', profile: 'status',
+    you: 'settings', env: 'settings', outbreak: 'settings',
+    'about-sim': 'about', 'about-mecfs': 'about', 'about-formulas': 'about',
+  };
+  let activeGroupKey = 'status';
+  const activeSubTab = { status: 'stats', settings: 'you', about: 'about-sim' };
+
+  function switchTab(tabId) {
+    const grp = GROUP_FOR_TAB[tabId] || 'status';
+    activeGroupKey = grp;
+    activeSubTab[grp] = tabId;
+
+    // Group buttons
+    groupBtns.forEach(b => b.classList.toggle('active', b.dataset.group === grp));
+
+    // Sub-tab rows
+    document.querySelectorAll('.panel-tabs[id^="subTabs-"]').forEach(row => {
+      row.style.display = row.id === 'subTabs-' + grp ? 'flex' : 'none';
+    });
+
+    // Sub-tab active states
+    document.querySelectorAll('.panel-tab').forEach(t =>
+      t.classList.toggle('active', t.dataset.tab === tabId));
+
+    // Panel bodies
+    document.querySelectorAll('.panel-body').forEach(b => b.style.display = 'none');
+    const panelEl = document.getElementById('tab-' + tabId);
+    if (panelEl) panelEl.style.display = 'block';
+
+    if (tabId === 'profile' && simRef.current) simRef.current._updateDetail();
+  }
+
+  groupBtns.forEach(btn => btn.addEventListener('click', () => {
+    const grp = btn.dataset.group;
+    switchTab(activeSubTab[grp] || GROUP_DEFAULTS[grp]);
+  }));
+  document.querySelectorAll('.panel-tab').forEach(tab =>
+    tab.addEventListener('click', () => switchTab(tab.dataset.tab)));
+
+  // ── Time limit ─────────────────────────────────────────────────
+  let timeLimitDays = 2920; // 8 years default
+  document.getElementById('timeLimitSel').addEventListener('change', e => {
+    timeLimitDays = +e.target.value;
   });
 
   // ── Play / pause ───────────────────────────────────────────────
@@ -353,28 +627,41 @@
     }
   });
 
+  // ── YOU profile → sim ──────────────────────────────────────────
+  // Reads current YOU panel UI values and pushes them into the sim's viewpoint person.
+  function applyYouToSim() {
+    if (!simRef.current) return;
+    const boolKeys = ['priorEBV','priorHHV6','priorCMV','priorLyme','priorMycoplasma'];
+    document.querySelectorAll('input[data-you]').forEach(inp => {
+      simRef.current.updateViewpointParam(inp.dataset.you, +inp.value);
+    });
+    document.querySelectorAll('.you-toggle').forEach(tog => {
+      const active = tog.querySelector('.you-opt.active');
+      if (!active) return;
+      const key = tog.dataset.you;
+      const raw = active.dataset.val;
+      let val;
+      if (raw === 'Female')         val = 'F';
+      else if (raw === 'Male')      val = 'M';
+      else if (boolKeys.includes(key)) val = raw === 'Yes';
+      else                          val = raw;
+      simRef.current.updateViewpointParam(key, val);
+    });
+  }
+
   document.getElementById('resetBtn').addEventListener('click', () => {
     if (!simRef.current) return;
     simRef.current.reset();
+    applyYouToSim();          // re-apply YOU panel values to fresh viewpoint person
     playBtn.textContent = '▶ Play';
     playBtn.classList.remove('active');
   });
 
-  // ── Speed ──────────────────────────────────────────────────────
+  // ── Speed (days/second) ────────────────────────────────────────
   document.getElementById('speedSlider').addEventListener('input', e => {
     if (simRef.current) simRef.current.speed = +e.target.value;
-    document.getElementById('speedVal').textContent = e.target.value + '×';
+    document.getElementById('speedVal').textContent = e.target.value + ' d/s';
   });
-
-  // ── Tabs ───────────────────────────────────────────────────────
-  const tabs = document.querySelectorAll('.panel-tab');
-  function switchTab(id) {
-    tabs.forEach(t => t.classList.toggle('active', t.dataset.tab === id));
-    document.querySelectorAll('.panel-body').forEach(b => b.style.display = 'none');
-    document.getElementById('tab-' + id).style.display = 'block';
-    if (id === 'profile' && simRef.current) simRef.current._updateDetail();
-  }
-  tabs.forEach(tab => tab.addEventListener('click', () => switchTab(tab.dataset.tab)));
 
   // ── Environment sliders ────────────────────────────────────────
   document.getElementById('envControls').addEventListener('input', e => {

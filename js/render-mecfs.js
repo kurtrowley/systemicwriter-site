@@ -30,8 +30,22 @@ function renderLegend(c) {
   c.legend.forEach(item => {
     const row = document.createElement('div');
     row.className = 'legend-row';
-    row.innerHTML = `<div class="legend-dot" style="background:${item.color}"></div>${item.label}`;
+    // Mark the long_covid row so it can be relabelled when outbreak changes
+    if (item.id === 'long_covid' || item.label === 'Long COVID / PVFS') {
+      row.dataset.legendLongCovid = '1';
+      row.innerHTML = `<div class="legend-dot" style="background:${item.color}"></div><span>Post-Viral Syndrome</span>`;
+    } else {
+      row.innerHTML = `<div class="legend-dot" style="background:${item.color}"></div>${item.label}`;
+    }
     el.appendChild(row);
+  });
+}
+
+// Updates the legend long-covid row label when the outbreak selection changes.
+function updateLegendLongCovidLabel(label) {
+  document.querySelectorAll('[data-legend-long-covid]').forEach(row => {
+    const span = row.querySelector('span');
+    if (span) span.textContent = label;
   });
 }
 
@@ -63,14 +77,22 @@ function renderOutbreaks(c, simRef) {
     card.addEventListener('click', () => {
       wrap.querySelectorAll('.outbreak-card').forEach(c => c.classList.remove('active'));
       card.classList.add('active');
-      if (simRef?.current) simRef.current.setOutbreak(ob);
+      if (simRef?.current) {
+        simRef.current.setOutbreak(ob);
+        updateLegendLongCovidLabel(simRef.current.statusLabel('long_covid'));
+      }
     });
     wrap.appendChild(card);
   });
 
   // Apply default outbreak on next tick (after sim is ready)
   if (c.outbreaks[0]) {
-    setTimeout(() => simRef?.current?.setOutbreak(c.outbreaks[0]), 100);
+    setTimeout(() => {
+      if (simRef?.current) {
+        simRef.current.setOutbreak(c.outbreaks[0]);
+        updateLegendLongCovidLabel(simRef.current.statusLabel('long_covid'));
+      }
+    }, 100);
   }
 }
 
@@ -78,22 +100,36 @@ function renderOutbreaks(c, simRef) {
 function renderEnvironment(c, simRef) {
   const wrap = document.getElementById('envControls');
   if (!wrap) return;
-  wrap.innerHTML = `<div class="env-section"><h4>${c.environment.stressors_section}</h4></div>`;
-  const sec = wrap.querySelector('.env-section');
+  wrap.innerHTML = '';
 
-  c.environment.controls.forEach(ctrl => {
-    const row = document.createElement('div');
-    row.className = 'env-row';
-    row.innerHTML = `
-      <label>${ctrl.label} <span id="v-${ctrl.key}">${ctrl.default}</span></label>
-      <input type="range" data-env="${ctrl.key}"
-             min="${ctrl.min}" max="${ctrl.max}" step="${ctrl.step}" value="${ctrl.default}" />`;
-    sec.appendChild(row);
-  });
+  const env = c.environment;
+  const sections = [
+    { heading: env.spread_section,    filter: ct => ct.section === 'spread' },
+    { heading: env.stressors_section, filter: ct => ct.section === 'stressors' || !ct.section },
+  ];
+
+  for (const sec of sections) {
+    const controls = env.controls.filter(sec.filter);
+    if (!controls.length) continue;
+    const div = document.createElement('div');
+    div.className = 'env-section';
+    div.innerHTML = `<h4>${sec.heading}</h4>`;
+    controls.forEach(ctrl => {
+      const row = document.createElement('div');
+      row.className = 'env-row';
+      row.innerHTML = `
+        <label>${ctrl.label} <span id="v-${ctrl.key}">${ctrl.default}</span></label>
+        <input type="range" data-env="${ctrl.key}"
+               min="${ctrl.min}" max="${ctrl.max}" step="${ctrl.step}" value="${ctrl.default}" />
+        ${ctrl.note ? `<div class="you-note">${ctrl.note}</div>` : ''}`;
+      div.appendChild(row);
+    });
+    wrap.appendChild(div);
+  }
 
   const note = document.createElement('p');
   note.style.cssText = 'font-size:.78rem;color:var(--muted);margin-top:12px;line-height:1.5';
-  note.textContent = c.environment.footer_note;
+  note.textContent = env.footer_note;
   wrap.appendChild(note);
 }
 

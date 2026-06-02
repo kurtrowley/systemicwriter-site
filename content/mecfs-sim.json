@@ -157,16 +157,16 @@
        "min_label":"Isolated","max_label":"Strong",
        "note":"Social support is protective. Higher = stronger support network. Buchwald et al. 2000."},
 
-      {"type":"section_header","label":"Environmental exposure (personal)"},
-      {"key":"moldExposure","label":"Mold / mycotoxin exposure","type":"range","min":0,"max":1,"step":0.05,"default":0.1,
+      {"type":"section_header","label":"Your personal exposure (home & workplace)"},
+      {"key":"moldExposure","label":"Mold in your home/workplace","type":"range","min":0,"max":1,"step":0.05,"default":0.1,
        "min_label":"None","max_label":"Chronic / heavy",
-       "note":"Home or workplace mold. Mycotoxin-driven systemic inflammation and immune dysregulation."},
-      {"key":"chemicalExposure","label":"Chemical / toxin exposure","type":"range","min":0,"max":1,"step":0.05,"default":0.1,
+       "note":"Mold or mycotoxins in your specific home or workplace — not the wider community. Drives personal immune burden independently of neighbourhood conditions."},
+      {"key":"chemicalExposure","label":"Chemical exposure (personal)","type":"range","min":0,"max":1,"step":0.05,"default":0.1,
        "min_label":"None","max_label":"Heavy",
-       "note":"Pesticides, solvents, occupational chemicals, fire retardants. Adds to oxidative and immune burden."},
-      {"key":"pollutionExp","label":"Air quality (personal)","type":"range","min":0,"max":1,"step":0.05,"default":0.3,
+       "note":"Pesticides, solvents, or occupational chemicals in your specific environment. Distinct from community-wide pollution — this is your personal occupational or household exposure."},
+      {"key":"pollutionExp","label":"Your local air quality","type":"range","min":0,"max":1,"step":0.05,"default":0.3,
        "min_label":"Clean","max_label":"Poor",
-       "note":"PM2.5, ozone, and particulate load in your immediate environment. Worsens inflammatory and immune baseline."},
+       "note":"PM2.5 and particulates at your home address — not the regional average. Someone in a trafficked street has higher exposure than the neighbourhood average set in Environment."},
 
       {"type":"section_header","label":"Prior infection history"},
       {"key":"priorEBV",            "label":"Epstein-Barr Virus (EBV)",    "type":"toggle", "options":["Yes","No"],       "default":true,
@@ -182,18 +182,22 @@
     ]
   },
   "environment": {
-    "spread_section":    "Transmission dynamics",
-    "stressors_section": "Societal stressors",
-    "footer_note": "Transmission controls affect how the outbreak spreads. Societal stressors affect post-infection CFS risk independently.",
+    "spread_section":    "Community transmission conditions",
+    "stressors_section": "Regional / societal stressors",
+    "footer_note": "These are community-wide conditions — neighbourhood, city, or region — distinct from the personal exposures you set in the You tab. Transmission controls affect how the outbreak spreads across the population. Societal stressors independently raise post-infection CFS risk for everyone in the community.",
     "controls": [
-      {"key":"socialContactLevel","label":"Social contact level",  "min":0,"max":1,"step":0.05,"default":0.6,
-       "section":"spread","note":"0 = isolated / distancing · 1 = dense / crowded. Scales effective contacts per person per day."},
-      {"key":"sanitationLevel",  "label":"Sanitation level",      "min":0,"max":1,"step":0.05,"default":0.5,
-       "section":"spread","note":"0 = poor (no handwashing, poor ventilation) · 1 = excellent. Reduces per-contact transmission probability."},
-      {"key":"economicStress",   "label":"Economic stress",        "min":0,"max":1,"step":0.05,"default":0.3,"section":"stressors"},
-      {"key":"pollution",        "label":"Pollution / toxin load", "min":0,"max":1,"step":0.05,"default":0.3,"section":"stressors"},
-      {"key":"healthcareAccess", "label":"Healthcare access",      "min":0,"max":1,"step":0.05,"default":0.5,"section":"stressors"},
-      {"key":"socialInfrastructure","label":"Social infrastructure","min":0,"max":1,"step":0.05,"default":0.5,"section":"stressors"}
+      {"key":"socialContactLevel","label":"Community contact density","min":0,"max":1,"step":0.05,"default":0.6,
+       "section":"spread","note":"0 = sparse / distancing (lockdown-like) · 1 = dense / crowded (transit, events). Sets average effective contacts per person per day across the population."},
+      {"key":"sanitationLevel",  "label":"Community sanitation",  "min":0,"max":1,"step":0.05,"default":0.5,
+       "section":"spread","note":"0 = poor community hygiene (no handwashing campaigns, poor ventilation in shared spaces) · 1 = excellent. Reduces per-contact transmission probability for everyone."},
+      {"key":"economicStress",   "label":"Regional economic stress","min":0,"max":1,"step":0.05,"default":0.3,
+       "section":"stressors","note":"Community-wide economic hardship: unemployment, housing insecurity, food insecurity. Raises baseline stress and delays healthcare access across the population."},
+      {"key":"pollution",        "label":"Regional pollution load", "min":0,"max":1,"step":0.05,"default":0.3,
+       "section":"stressors","note":"Neighbourhood or regional air quality, industrial toxins, water quality. Distinct from a person's individual home/workplace exposure set in the You tab."},
+      {"key":"healthcareAccess", "label":"Healthcare access",       "min":0,"max":1,"step":0.05,"default":0.5,
+       "section":"stressors","note":"Regional availability of medical care, insurance coverage, and ME/CFS-aware practitioners. Higher access is protective — earlier intervention reduces chronification."},
+      {"key":"socialInfrastructure","label":"Social infrastructure","min":0,"max":1,"step":0.05,"default":0.5,
+       "section":"stressors","note":"Community-level social cohesion, disability support systems, and sick-leave policies. Higher = stronger social scaffolding for recovery."}
     ]
   },
   "detail": {

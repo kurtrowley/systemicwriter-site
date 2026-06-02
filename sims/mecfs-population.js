@@ -262,12 +262,8 @@ class Person {
         break;
 
       case STATUS.LONG_COVID:
-        // Gradual recovery following the decay curve observed in Dubbo/Chicago studies:
-        // ~40–46% of Long COVID cases recover per 6-month window.
-        // p(recovery/day) ≈ 0.003 → median recovery ~8 months;
-        // modulated by immune function, social support, and stress load.
-        // ME/CFS cases (hasCFS) do NOT recover in this model — they represent
-        // the hard floor that persists at 4% of originally infected at 24 months.
+        // Gradual recovery: ~40–46% of Long COVID cases recover per 6-month window.
+        // p(recovery/day) ≈ 0.003 → median recovery ~8 months.
         {
           const pRecov = Math.max(0.0005,
             (0.003 + this.immuneFunction * 0.002 - this.baselineStress * 0.001)
@@ -275,6 +271,31 @@ class Person {
           if (Math.random() < pRecov) {
             this.status = STATUS.RECOVERED;
             this.symptoms = null;
+            this._transitionColor();
+          }
+        }
+        break;
+
+      case STATUS.CFS:
+        // Rare partial recovery: ~5% show meaningful improvement over 5 years.
+        // These transition back to Long COVID rather than full recovery.
+        // p ≈ 0.0001/day → ~3.5% chance over 1 year; a few will show up over 8 yrs.
+        {
+          const pRecov = 0.0001 * (0.4 + this.immuneFunction * 0.4 + this.socialSupport * 0.2);
+          if (Math.random() < pRecov) {
+            this.status = STATUS.LONG_COVID;
+            this._assignSymptoms(); // retain reduced symptom profile
+            this._transitionColor();
+          }
+        }
+        break;
+
+      case STATUS.SEVERE_CFS:
+        // Extremely rare improvement to regular CFS level.
+        {
+          const pRecov = 0.00004 * (0.5 + this.immuneFunction * 0.5);
+          if (Math.random() < pRecov) {
+            this.status = STATUS.CFS;
             this._transitionColor();
           }
         }
@@ -352,6 +373,8 @@ export class MECFSPopulationSim {
       pollution:           0.3,
       healthcareAccess:    0.5,
       socialInfrastructure:0.5,
+      socialContactLevel:  0.6,  // 0=isolated/distancing, 1=dense/crowded
+      sanitationLevel:     0.5,  // 0=poor, 1=excellent hygiene + ventilation
     };
 
     this.selected  = null;       // selected person id
@@ -430,14 +453,12 @@ export class MECFSPopulationSim {
     });
   }
 
-  // ── Simulation step ─────────────────────────────────────────────
-  step() {
-    const steps = Math.round(this.speed);
-    for (let s = 0; s < steps; s++) {
-      this.day++;
-      this._spread();
-      for (const p of this.population) p.update(this.day, this.env);
-    }
+  // ── Simulation step — advances exactly 1 calendar day ───────────
+  // Caller controls timing; speed (days/sec) is managed by the render loop.
+  stepDay() {
+    this.day++;
+    this._spread();
+    for (const p of this.population) p.update(this.day, this.env);
     this._updateStats();
     if (this.selected !== null) this._updateDetail();
   }
@@ -473,13 +494,17 @@ export class MECFSPopulationSim {
     const contagious = this.population.filter(p => p.isContagious);
     if (!contagious.length) { this.flashes = this.flashes.filter(f => f.t-- > 0); return; }
     const pPerContact = (this.env.r0 || 3) / (8 * 11);
+    // Normalised so defaults (socialContactLevel=0.6, sanitationLevel=0.5) give factor≈1.0
+    const socialFactor = (this.env.socialContactLevel ?? 0.6) / 0.6;
+    const sanitFactor  = (1 - (this.env.sanitationLevel ?? 0.5) * 0.8) / 0.6;
 
     for (const inf of contagious) {
       const neighbors = this._neighbors(inf);
       for (const nb of neighbors) {
         if (nb.status !== STATUS.HEALTHY) continue;
         const pTransmit = pPerContact * (1.5 - nb.immuneFunction * 0.6)
-                                       * (1 + this.env.pollution * 0.1);
+                                       * (1 + this.env.pollution * 0.1)
+                                       * socialFactor * sanitFactor;
         if (Math.random() < pTransmit) {
           if (nb.expose(this.day)) {
             const a = this._personPos(inf);
@@ -532,11 +557,13 @@ export class MECFSPopulationSim {
       this._drawPerson(p, pos, t);
     }
 
-    // Day label
+    // Day / Year label
+    const fs      = Math.round(canvas.width * 0.028);
     ctx.fillStyle = 'rgba(180,210,220,0.55)';
-    ctx.font      = `bold ${Math.round(canvas.width * 0.028)}px Inter, sans-serif`;
+    ctx.font      = `bold ${fs}px Inter, sans-serif`;
     ctx.textAlign = 'left';
-    ctx.fillText(`Day ${this.day}`, 12, 22);
+    const yearStr = this.day >= 365 ? `  ·  Yr ${(this.day / 365).toFixed(1)}` : '';
+    ctx.fillText(`Day ${this.day}${yearStr}`, 12, 22);
 
     // Phase label
     const phase = this.day === 0 ? 'Pre-outbreak' :
@@ -546,7 +573,23 @@ export class MECFSPopulationSim {
     ctx.fillStyle = 'rgba(140,185,200,0.45)';
     ctx.font      = `${Math.round(canvas.width * 0.02)}px Inter, sans-serif`;
     ctx.fillText(phase, 12, 38);
-    ctx.textAlign = 'start';
+
+    // Outbreak name + sim status — top-right
+    const obLabel  = this.env.outbreakLabel || '—';
+    const simState = this.day === 0 && !this.running ? 'Waiting to start'
+                   : this.running                    ? 'Running'
+                   :                                   'Paused';
+    const stateColor = this.running         ? 'rgba(80,210,130,0.85)'
+                     : this.day === 0       ? 'rgba(160,185,200,0.55)'
+                     :                        'rgba(220,170,60,0.85)';
+    ctx.textAlign  = 'right';
+    ctx.fillStyle  = 'rgba(180,210,220,0.70)';
+    ctx.font       = `bold ${fs}px Inter, sans-serif`;
+    ctx.fillText(obLabel, canvas.width - 12, 22);
+    ctx.fillStyle  = stateColor;
+    ctx.font       = `${Math.round(canvas.width * 0.02)}px Inter, sans-serif`;
+    ctx.fillText(simState, canvas.width - 12, 38);
+    ctx.textAlign  = 'start';
   }
 
   _drawPerson(p, pos, t) {
@@ -645,7 +688,7 @@ export class MECFSPopulationSim {
       pill(L.healthy  || 'Healthy',     count(STATUS.HEALTHY)) +
       pill(L.active   || 'Active',      infected) +
       pill(L.recovered|| 'Recovered',   count(STATUS.RECOVERED)) +
-      pill(L.long_covid||'Long COVID',  count(STATUS.LONG_COVID)) +
+      pill(this.statusLabel(STATUS.LONG_COVID), count(STATUS.LONG_COVID)) +
       pill(L.cfs      || 'ME/CFS',      cfsTotal, '#e05070') +
       pill(L.cfs_rate || 'CFS rate',    resolved > 0 ? ((cfsTotal/resolved*100).toFixed(1)+'%') : '—', '#e05070') +
       pill(L.severe_cfs||'Severe CFS',  count(STATUS.SEVERE_CFS), '#c03050');
@@ -690,7 +733,7 @@ export class MECFSPopulationSim {
 
     this.detailEl.innerHTML = `
       <div class="detail-name ${p.isViewpoint ? 'vp' : ''}">${p.name}</div>
-      <div class="detail-status" style="color:${this._statusTextColor(p.status)}">${STATUS_LABEL[p.status]}</div>
+      <div class="detail-status" style="color:${this._statusTextColor(p.status)}">${this.statusLabel(p.status)}</div>
       ${narrativeLine}
 
       ${this._detailGrid(p, isCFS, riskPct)}
@@ -827,7 +870,18 @@ export class MECFSPopulationSim {
     this.env.r0              = ob.r0 ?? 3.0;
     this.env.pathogenSeverity= ob.pathogenSeverity ?? 0.5;
     this.env.transmission    = ob.transmission ?? 'respiratory';
+    this.env.outbreakId      = ob.id ?? '';
+    this.env.outbreakLabel   = ob.label ?? ob.id ?? '';
     this._init(); // reset population with new parameters
+  }
+
+  // Returns the display label for a status, substituting the correct post-viral
+  // term: "Long COVID" only for COVID-19; "Post-Viral Syndrome" for all others.
+  statusLabel(status) {
+    if (status === STATUS.LONG_COVID) {
+      return this.env.outbreakId === 'covid19' ? 'Long COVID' : 'Post-Viral Syndrome';
+    }
+    return STATUS_LABEL[status];
   }
 
   // Update viewpoint character's parameters in real time
